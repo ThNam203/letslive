@@ -36,7 +36,7 @@ func main() {
 	defer stop()
 
 	logger.Init(logger.LogLevel(logger.Debug))
-	registry, err := discovery.NewConsulRegistry(os.Getenv("REGISTRY_SERVICE_ADDRESS"))
+	registry, err := discovery.NewRegistryFromEnv()
 	if err != nil {
 		logger.Panicf(ctx, "failed to get a new registry")
 	}

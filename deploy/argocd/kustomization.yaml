@@ -1,0 +1,31 @@
+# Argo CD, managing itself and production from this repo.
+#
+# Bootstrap once on the cluster host (the CRDs need server-side apply):
+#   kubectl apply --server-side -k deploy/argocd   # run twice: the first run
+#                                                  # creates the Application CRD
+# After that, everything here is synced by the `argocd` Application.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - namespace.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
+  - apps/argocd.yaml
+  - apps/letslive-prod.yaml
+patches:
+  # Single user, no SSO, no notifications, no ApplicationSets: keep the core
+  # (API server + UI, repo server, application controller, redis).
+  - target: {kind: Deployment, name: argocd-dex-server}
+    patch: |
+      - {op: replace, path: /spec/replicas, value: 0}
+  - target: {kind: Deployment, name: argocd-notifications-controller}
+    patch: |
+      - {op: replace, path: /spec/replicas, value: 0}
+  - target: {kind: Deployment, name: argocd-applicationset-controller}
+    patch: |
+      - {op: replace, path: /spec/replicas, value: 0}
+  # Poll git every minute (the default is 3) so a pinned image goes out soon
+  # after CI commits it; no webhook, as the cluster isn't reachable from GitHub.
+  - target: {kind: ConfigMap, name: argocd-cm}
+    patch: |
+      - {op: add, path: /data/timeout.reconciliation, value: 60s}

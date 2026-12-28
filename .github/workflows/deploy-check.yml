@@ -1,0 +1,26 @@
+name: deploy-check
+
+# The Kubernetes manifests must render, and the files generated from their
+# sources (Envoy routes, init SQL, observability configs, API specs) must be
+# current. Argo CD deploys main as-is, so this is the gate.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Generated files are up to date
+        run: deploy/scripts/generate.sh --check
+
+      - name: Every overlay renders
+        run: |
+          for dir in deploy/overlays/*/ deploy/argocd/; do
+            kubectl kustomize "$dir" > /dev/null
+            echo "ok $dir"
+          done

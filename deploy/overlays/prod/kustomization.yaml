@@ -1,0 +1,76 @@
+# Production. Traffic arrives as it does today: the Cloudflare tunnel on the
+# host points at the NodePorts (api.letslive.work -> :30800, letslive.work ->
+# :30500), and streamers keep sending RTMP to the host's port 1935.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: letslive
+resources:
+  - namespace.yaml
+  - ../../base
+configMapGenerator:
+  - name: public-urls
+    literals:
+      - PUBLIC_API_URL=https://api.letslive.work
+      - PUBLIC_WEB_URL=https://letslive.work
+      - PUBLIC_WEB_HOST=letslive.work
+patches:
+  # Data lives on local-path volumes (reclaim policy Delete). Even if a claim
+  # disappears from git, Argo CD must not delete it. StatefulSet claims come
+  # from volumeClaimTemplates and are never pruned.
+  - target:
+      kind: PersistentVolumeClaim
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  - target:
+      kind: Service
+      name: envoy
+    patch: |
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30800
+  - target:
+      kind: Service
+      name: web
+    patch: |
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30500
+  - target:
+      kind: Deployment
+      name: transcode
+    patch: |
+      # RTMP outside the NodePort range: bind the host's 1935 directly
+      - op: add
+        path: /spec/template/spec/containers/0/ports/1/hostPort
+        value: 1935
+images:
+  # Pinned to the commit SHA CI published (deploy/scripts/pin-images.sh does
+  # this after every build). The first tags were built on the server before
+  # this branch was merged: `d3af1469` and the web image Compose ran at cutover.
+  - name: sen1or/letslive-auth
+    newTag: d3af1469
+  - name: sen1or/letslive-user
+    newTag: d3af1469
+  - name: sen1or/letslive-chat
+    newTag: d3af1469
+  - name: sen1or/letslive-livestream
+    newTag: d3af1469
+  - name: sen1or/letslive-vod
+    newTag: d3af1469
+  - name: sen1or/letslive-finance
+    newTag: d3af1469
+  - name: sen1or/letslive-realtime
+    newTag: d3af1469
+  - name: sen1or/letslive-transcode
+    newTag: d3af1469
+  - name: sen1or/letslive-web
+    newTag: compose-65d6e789

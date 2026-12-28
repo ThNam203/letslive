@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-docs
+  labels:
+    app.kubernetes.io/name: api-docs
+    app.kubernetes.io/component: tools
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api-docs
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api-docs
+        app.kubernetes.io/component: tools
+    spec:
+      containers:
+        - name: swagger-ui
+          image: swaggerapi/swagger-ui:v5.36.0
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: URLS
+              value: '[{"url": "/specs/auth.yaml", "name": "Auth Service"}, {"url": "/specs/chat.yaml", "name": "Chat Service"}, {"url": "/specs/realtime.yaml", "name": "Realtime Gateway"}, {"url": "/specs/user.yaml", "name": "User Service"}, {"url": "/specs/livestream.yaml", "name": "Livestream Service"}]'
+            - name: URLS_PRIMARY_NAME
+              value: LetsLive API Documentation
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: specs
+              mountPath: /usr/share/nginx/html/specs
+              readOnly: true
+      volumes:
+        - name: specs
+          configMap:
+            name: api-docs-specs
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-docs
+  labels:
+    app.kubernetes.io/name: api-docs
+spec:
+  selector:
+    app.kubernetes.io/name: api-docs
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

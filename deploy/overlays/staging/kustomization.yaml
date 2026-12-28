@@ -1,0 +1,64 @@
+# A full copy of the stack with its own data (restored from production dumps),
+# so it can be broken freely. No web: the web image has the production API
+# address baked in at build time. Reach the API on NodePort 31800, or give it a
+# tunnel hostname.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: letslive-staging
+resources:
+  - namespace.yaml
+  - ../../base
+configMapGenerator:
+  - name: public-urls
+    literals:
+      - PUBLIC_API_URL=https://staging-api.letslive.work
+      - PUBLIC_WEB_URL=https://staging.letslive.work
+      - PUBLIC_WEB_HOST=staging.letslive.work
+patches:
+  - target:
+      kind: Deployment
+      name: web
+    patch: |
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: web
+  - target:
+      kind: Service
+      name: web
+    patch: |
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: web
+  - target:
+      kind: Service
+      name: envoy
+    patch: |
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 31800
+images:
+  # built on the server from the working tree until CI publishes images with
+  # the kubernetes registry and config-file support
+  - name: sen1or/letslive-auth
+    newTag: k8s-dev
+  - name: sen1or/letslive-user
+    newTag: k8s-dev
+  - name: sen1or/letslive-chat
+    newTag: k8s-dev
+  - name: sen1or/letslive-livestream
+    newTag: k8s-dev
+  - name: sen1or/letslive-vod
+    newTag: k8s-dev
+  - name: sen1or/letslive-finance
+    newTag: k8s-dev
+  - name: sen1or/letslive-realtime
+    newTag: k8s-dev
+  - name: sen1or/letslive-transcode
+    newTag: k8s-dev

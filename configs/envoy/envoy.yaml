@@ -616,20 +616,6 @@ static_resources:
                     retry_on: connect-failure,refused-stream
                     num_retries: 3
               - match:
-                  path_separated_prefix: /is-streaming
-                route:
-                  cluster: livestream
-                  auto_host_rewrite: true
-                  timeout: 0s
-                  idle_timeout: 60s
-                  regex_rewrite:
-                    pattern:
-                      regex: ^/
-                    substitution: /v1/
-                  retry_policy:
-                    retry_on: connect-failure,refused-stream
-                    num_retries: 3
-              - match:
                   path_separated_prefix: /vods/upload
                   headers:
                   - name: :method

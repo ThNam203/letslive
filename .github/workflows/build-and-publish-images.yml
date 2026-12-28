@@ -129,3 +129,45 @@ jobs:
             NEXT_PUBLIC_ENVIRONMENT=${{ vars.NEXT_PUBLIC_ENVIRONMENT }}
             NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY=${{ vars.NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY }}
             CI=${{ vars.CI }}
+
+  # GitOps: pin what was just published in the prod overlay and commit it.
+  # Argo CD (deploy/argocd) watches main and rolls production to those tags.
+  # Runs only when every build in this run succeeded, so prod never mixes a
+  # half-published set; a failed service is rebuilt (and pinned) next run.
+  pin-prod-images:
+    needs: [changes, build-and-publish-backend, build-and-publish-frontend]
+    if: >-
+      always() && !cancelled() &&
+      !contains(needs.*.result, 'failure') &&
+      (needs.build-and-publish-backend.result == 'success' ||
+       needs.build-and-publish-frontend.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Pin images in deploy/overlays/prod
+        env:
+          BACKEND: ${{ needs.changes.outputs.backend }}
+          WEB: ${{ needs.changes.outputs.web }}
+        run: |
+          services="$(jq -r '.[].name' <<<"$BACKEND" | tr '\n' ' ')"
+          [[ "$WEB" == "true" ]] && services="$services web"
+          deploy/scripts/pin-images.sh deploy/overlays/prod "$GITHUB_SHA" $services
+          kubectl kustomize deploy/overlays/prod > /dev/null
+
+      - name: Commit and push
+        run: |
+          git diff --quiet && { echo "nothing to pin"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(deploy): pin prod images to ${GITHUB_SHA::8} [skip ci]"
+          for attempt in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1

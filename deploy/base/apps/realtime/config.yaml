@@ -1,0 +1,20 @@
+# realtime service config for Kubernetes, from letslive-configs/realtime_service-prod.yml.
+# Mounted as a ConfigMap at /etc/letslive/config.yaml (CONFIG_FILE); its dollar-brace
+# placeholders come from the overlay's public-urls ConfigMap.
+service:
+  name: realtime
+  hostname: realtime
+  apiBindAddress: 0.0.0.0
+  apiPort: 7785
+
+nats:
+  url: nats://nats:4222
+
+websocket:
+  allowedOrigins:
+    - ${PUBLIC_WEB_HOST}
+
+tracer:
+  endpoint: otel-collector:4318
+  secure: false
+  batchTimeout: 5000
