@@ -5,6 +5,10 @@ import (
 	"net/http"
 	"sen1or/letslive/shared/pkg/logger"
 	"time"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type loggingResponseWriter struct {
@@ -44,10 +48,14 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 			}
 		}
 
-		requestId := r.Context().Value("requestId")
+		// The span starts further inside, so the trace is only known here from
+		// the header the gateway sent.
+		ctx := r.Context()
+		if !trace.SpanContextFromContext(ctx).HasTraceID() {
+			ctx = otel.GetTextMapPropagator().Extract(ctx, propagation.HeaderCarrier(r.Header))
+		}
 
 		fields := []any{
-			"requestId", requestId,
 			"duration", duration,
 			"method", r.Method,
 			"remote#addr", remoteAddr,
@@ -58,12 +66,12 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 
 		if lrw.statusCode/100 == 2 {
 			if r.RequestURI != "/v1/health" {
-				logger.Infow(r.Context(), "success api call", fields...)
+				logger.Infow(ctx, "success api call", fields...)
 			}
 		} else if lrw.statusCode < 600 && lrw.statusCode >= 400 {
-			logger.Errorw(r.Context(), "failed api call", fields...)
+			logger.Errorw(ctx, "failed api call", fields...)
 		} else {
-			logger.Infow(r.Context(), "other api call", fields...)
+			logger.Infow(ctx, "other api call", fields...)
 		}
 	})
 }

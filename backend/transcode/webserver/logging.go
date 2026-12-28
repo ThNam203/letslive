@@ -37,7 +37,6 @@ func requestLogging(next http.Handler) http.Handler {
 			return
 		}
 		logger.Errorw(r.Context(), "failed api call",
-			"requestId", r.Context().Value("requestId"),
 			"duration", time.Since(start).Milliseconds(),
 			"method", r.Method,
 			"response#status", sw.status,
