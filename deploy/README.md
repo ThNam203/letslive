@@ -1,8 +1,9 @@
 # Kubernetes deployment
 
-Kustomize manifests for running letslive on Kubernetes (k3s on a single node
-today). Docker Compose (`docker-compose.yaml`) still serves production until
-the cutover. Both setups run the same images.
+Kustomize manifests for running letslive on Kubernetes (k3s on a single node).
+Production has run from `overlays/prod` since the cutover on 2026-12-18
+([report](reports/cutover-2026-12-18.md)). Docker Compose (`docker-compose.yaml`)
+is stopped but kept, with its volumes, for rollback and local development.
 
 ```
 deploy/
@@ -61,11 +62,12 @@ kubectl -n letslive-staging get pods
 ```
 
 The Go services need images built from code with `REGISTRY_TYPE`/`CONFIG_FILE`
-support. Staging uses the `k8s-dev` tag, built on the host until CI publishes
-those images.
+support. Until CI publishes them, they are built on the host: staging uses the
+`k8s-dev` tag, prod the commit SHA pinned in `overlays/prod`.
 
 ## Not yet
 
-- cutover of production data (Postgres, Mongo, MinIO, NATS, HLS, Grafana)
 - GitOps: CI pins commit SHAs in `overlays/prod`, Argo CD syncs
 - Postgres backups, NetworkPolicies, autoscaling transcode workers
+- the deploy workflow (`.github/workflows/deploy.yml`) still targets Compose; its
+  self-hosted runner is stopped until GitOps replaces it
