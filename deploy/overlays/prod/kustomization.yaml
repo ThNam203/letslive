@@ -43,22 +43,24 @@ patches:
         path: /spec/template/spec/containers/0/ports/1/hostPort
         value: 1935
 images:
-  # until GitOps (step 3) pins commit SHAs
+  # Pinned. The app images were built on the server from commit d3af1469
+  # (feat/k8s-deploy) and imported into k3s; web is the exact image Compose
+  # ran at cutover. Step 3 (GitOps) replaces these with CI-published SHAs.
   - name: sen1or/letslive-auth
-    newTag: latest
+    newTag: d3af1469
   - name: sen1or/letslive-user
-    newTag: latest
+    newTag: d3af1469
   - name: sen1or/letslive-chat
-    newTag: latest
+    newTag: d3af1469
   - name: sen1or/letslive-livestream
-    newTag: latest
+    newTag: d3af1469
   - name: sen1or/letslive-vod
-    newTag: latest
+    newTag: d3af1469
   - name: sen1or/letslive-finance
-    newTag: latest
+    newTag: d3af1469
   - name: sen1or/letslive-realtime
-    newTag: latest
+    newTag: d3af1469
   - name: sen1or/letslive-transcode
-    newTag: latest
+    newTag: d3af1469
   - name: sen1or/letslive-web
-    newTag: latest
+    newTag: compose-65d6e789
