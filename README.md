@@ -20,7 +20,7 @@ The project aims to create a functioning livestreaming website from a to z like 
 - FFMpeg for transcoding from RTMP to HLS.
 - Consul for service discovery and Envoy for API Gateway.
 - Storage: MinIO (IPFS not supported anymore).
-- Docker and Docker Compose for up and running.
+- Kubernetes (k3s) in production, deployed with Kustomize and Argo CD; Docker Compose for local development.
 - NextJS, ReactJS and TailwindCSS for UI.
 - Grafana Loki + Tempo for logging and tracing.
 
@@ -55,12 +55,16 @@ The project aims to create a functioning livestreaming website from a to z like 
 
 ## DEPLOYMENT
 
-Before you deploy (including the GitHub Actions **deploy** workflow on a self-hosted runner):
+Production runs on Kubernetes (k3s, single node) and is deployed by GitOps: CI
+publishes images and pins their commit SHA in `deploy/overlays/prod`, and
+Argo CD applies whatever `main` says. See [`deploy/README.md`](./deploy/README.md).
 
-1. **Access token key** — Access tokens are signed with ES256. Generate a key once (`openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt | base64 | tr -d '\n'`) and store it as the `ACCESS_TOKEN_PRIVATE_KEY` GitHub secret / env var of the auth service. Nothing else needs the key: the gateway and the other services fetch the public half from auth's JWKS endpoint (`JWKS_URL`, default `http://auth:7777/v1/.well-known/jwks.json`). Logins signed with a previous key stop working, so users sign in again.
+Before you deploy:
+
+1. **Access token key** — Access tokens are signed with ES256. Generate a key once (`openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt | base64 | tr -d '\n'`) and store it as `ACCESS_TOKEN_PRIVATE_KEY` in the `letslive-secrets` Secret (see `deploy/scripts/create-secret.sh`). Nothing else needs the key: the gateway and the other services fetch the public half from auth's JWKS endpoint (`JWKS_URL`, default `http://auth:7777/v1/.well-known/jwks.json`). Logins signed with a previous key stop working, so users sign in again.
 2. **CORS origins** — In [`configs/envoy/envoy.yaml`](./configs/envoy/envoy.yaml), the `envoy.filters.http.cors` policy under the virtual host echoes any origin with credentials. For production, replace the `.*` regex in `allow_origin_string_match` with your real browser origins (for example your production and staging site URLs).
 
-The gateway config is validated with `docker run --rm -v "$PWD/configs/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro" envoyproxy/envoy:v1.36-latest --mode validate -c /etc/envoy/envoy.yaml`. Envoy's admin interface listens on `127.0.0.1:9901` inside its container only; use `docker exec letslive-envoy` to reach it.
+The gateway config is validated with `docker run --rm -v "$PWD/configs/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro" envoyproxy/envoy:v1.36-latest --mode validate -c /etc/envoy/envoy.yaml`. Envoy's admin interface listens on port 9901 inside its pod only; reach it with `kubectl -n letslive port-forward deploy/envoy 9901`.
 
 ## Web client — mock API (optional)
 

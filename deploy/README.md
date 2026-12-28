@@ -2,8 +2,8 @@
 
 Kustomize manifests for running letslive on Kubernetes (k3s on a single node).
 Production has run from `overlays/prod` since the cutover on 2026-12-18
-([report](reports/cutover-2026-12-18.md)). Docker Compose (`docker-compose.yaml`)
-is stopped but kept, with its volumes, for rollback and local development.
+([report](reports/cutover-2026-12-18.md)), deployed by Argo CD. Docker Compose
+(`docker-compose.yaml`, `docker-compose-dev.yaml`) is for local development only.
 
 ```
 deploy/
@@ -14,13 +14,35 @@ deploy/
     data/                  StatefulSets: postgres, mongo, minio, nats
     observability/         otel-collector, tempo, loki, grafana, alloy (pod logs → loki)
     tools/api-docs/        Swagger UI
+  argocd/                  Argo CD install + the Applications it syncs (itself, letslive-prod)
   overlays/
     staging/               namespace letslive-staging, own data, API on NodePort 31800, no web
     prod/                  namespace letslive, API on NodePort 30800, web on 30500, RTMP on host :1935
   scripts/
     generate.sh            refresh the files shared with compose (--check for CI)
     create-secret.sh       build the letslive-secrets Secret from an env file
+    pin-images.sh          pin image tags in an overlay (CI uses it after publishing)
+  reports/                 staging end-to-end test, production cutover
 ```
+
+## How a change reaches production
+
+1. A commit lands on `main`.
+2. `build-and-publish-images` builds the services it touched and pushes
+   `sen1or/letslive-<svc>:<sha>` (and `:latest`) to Docker Hub.
+3. Its `pin-prod-images` job runs `scripts/pin-images.sh` to set those tags in
+   `overlays/prod/kustomization.yaml` and commits that to `main`.
+4. Argo CD polls `main` every minute and rolls production to the new tags.
+   It also reverts manual changes (self-heal) and removes objects deleted from
+   git (prune), except the namespace and volumes, which carry `Prune=false`.
+
+`deploy-check` gates pull requests: generated files must be current and every
+overlay must render. Secrets are not in git: `letslive-secrets` is created on
+the host with `scripts/create-secret.sh` and Argo CD leaves it alone.
+
+Argo CD's UI: `kubectl -n argocd port-forward svc/argocd-server 8080:443`, then
+https://localhost:8080 as `admin`; the first password is in the
+`argocd-initial-admin-secret` Secret.
 
 ## How it differs from compose
 
@@ -61,13 +83,11 @@ kubectl apply -k deploy/overlays/staging
 kubectl -n letslive-staging get pods
 ```
 
-The Go services need images built from code with `REGISTRY_TYPE`/`CONFIG_FILE`
-support. Until CI publishes them, they are built on the host: staging uses the
-`k8s-dev` tag, prod the commit SHA pinned in `overlays/prod`.
+Production is not applied by hand: Argo CD owns it (see above). Staging still
+is, with images built on the host under the `k8s-dev` tag.
 
 ## Not yet
 
-- GitOps: CI pins commit SHAs in `overlays/prod`, Argo CD syncs
 - Postgres backups, NetworkPolicies, autoscaling transcode workers
-- the deploy workflow (`.github/workflows/deploy.yml`) still targets Compose; its
-  self-hosted runner is stopped until GitOps replaces it
+- secrets in git (Sealed Secrets or SOPS) instead of creating them by hand
+- staging under Argo CD (it is applied by hand and scaled to zero)
