@@ -28,6 +28,12 @@ func (lrw *loggingResponseWriter) WriteHeader(statusCode int) {
 	lrw.statusCode = statusCode
 }
 
+// lets http.NewResponseController reach the connection beneath, e.g. to move
+// a write deadline
+func (lrw *loggingResponseWriter) Unwrap() http.ResponseWriter {
+	return lrw.w
+}
+
 func LoggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		timeStart := time.Now()
