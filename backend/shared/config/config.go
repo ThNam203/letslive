@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"reflect"
+	"regexp"
 	"sen1or/letslive/shared/pkg/discovery"
 	"sen1or/letslive/shared/pkg/logger"
 	"strconv"
@@ -23,7 +24,10 @@ const DefaultReloadInterval = 60000 // milli
 type PostProcessFunc[T any] func(config *T) error
 
 // ConfigManager is a generic configuration manager that fetches config from
-// a config server via service discovery and supports hot-reloading.
+// a config server via service discovery and supports hot-reloading. When
+// CONFIG_FILE is set it reads that file instead (in Kubernetes, a mounted
+// ConfigMap, which the kubelet rewrites in place when the ConfigMap changes, so
+// the same reload loop picks up edits).
 type ConfigManager[T any] struct {
 	ctx           context.Context
 	registry      discovery.Registry
@@ -32,13 +36,15 @@ type ConfigManager[T any] struct {
 	stopChan      chan struct{}
 	serviceName   string
 	profile       string
+	configFile    string
 	postProcess   PostProcessFunc[T]
 }
 
 // NewConfigManager creates a new ConfigManager, performs the initial fetch with retry,
 // and starts the background reloader.
 func NewConfigManager[T any](ctx context.Context, registry discovery.Registry, serviceName string, profile string, postProcess PostProcessFunc[T]) (*ConfigManager[T], error) {
-	if profile == "" {
+	configFile := os.Getenv("CONFIG_FILE")
+	if profile == "" && configFile == "" {
 		logger.Warnf(ctx, "CONFIG_SERVER_PROFILE environment variable not set, using default 'default'")
 		profile = "default"
 	}
@@ -53,10 +59,15 @@ func NewConfigManager[T any](ctx context.Context, registry discovery.Registry, s
 		stopChan:    make(chan struct{}),
 		serviceName: serviceName,
 		profile:     profile,
+		configFile:  configFile,
 		postProcess: postProcess,
 	}
 
-	logger.Infof(ctx, "attempting initial configuration fetch for %s-%s...", serviceName, profile)
+	if configFile != "" {
+		logger.Infof(ctx, "attempting initial configuration read from %s...", configFile)
+	} else {
+		logger.Infof(ctx, "attempting initial configuration fetch for %s-%s...", serviceName, profile)
+	}
 
 	// initial fetch with infinite retry
 	var initialConfig *T
@@ -146,8 +157,68 @@ func (cm *ConfigManager[T]) reload() {
 	}
 }
 
-// fetchAndParseConfig handles the logic of getting the config from the server and parsing it.
+// fetchAndParseConfig gets the config (from CONFIG_FILE or the config server) and parses it.
 func (cm *ConfigManager[T]) fetchAndParseConfig() (*T, error) {
+	var body []byte
+	var err error
+	if cm.configFile != "" {
+		body, err = readConfigFile(cm.configFile)
+	} else {
+		body, err = cm.fetchFromConfigServer()
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	var config T
+	err = yaml.Unmarshal(body, &config)
+	if err != nil {
+		return nil, fmt.Errorf("error unmarshaling config YAML: %w", err)
+	}
+
+	if cm.postProcess != nil {
+		if err := cm.postProcess(&config); err != nil {
+			return nil, fmt.Errorf("error in post-processing config: %w", err)
+		}
+	}
+
+	return &config, nil
+}
+
+// placeholders such as ${PUBLIC_API_URL}; a file names only what differs
+// between deployments (public URLs), the rest is literal
+var configPlaceholder = regexp.MustCompile(`\$\{([A-Z0-9_]+)\}`)
+
+// readConfigFile reads a config file and fills its ${VAR} placeholders from the
+// environment; a placeholder whose variable is unset is an error, so a missing
+// value fails startup instead of leaving "${...}" in a URL.
+func readConfigFile(path string) ([]byte, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("error reading config file %s: %w", path, err)
+	}
+	if len(raw) == 0 {
+		return nil, fmt.Errorf("config file %s is empty", path)
+	}
+
+	var missing []string
+	expanded := configPlaceholder.ReplaceAllFunc(raw, func(m []byte) []byte {
+		name := string(configPlaceholder.FindSubmatch(m)[1])
+		value, ok := os.LookupEnv(name)
+		if !ok {
+			missing = append(missing, name)
+			return m
+		}
+		return []byte(value)
+	})
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("config file %s uses unset environment variables: %v", path, missing)
+	}
+	return expanded, nil
+}
+
+// fetchFromConfigServer gets the raw config from the config server found through service discovery.
+func (cm *ConfigManager[T]) fetchFromConfigServer() ([]byte, error) {
 	// get config server from service discovery
 	configserverURL, err := cm.registry.ServiceAddress(context.Background(), "configserver")
 	if err != nil {
@@ -189,17 +260,5 @@ func (cm *ConfigManager[T]) fetchAndParseConfig() (*T, error) {
 		return nil, fmt.Errorf("received empty response body from config server")
 	}
 
-	var config T
-	err = yaml.Unmarshal(body, &config)
-	if err != nil {
-		return nil, fmt.Errorf("error unmarshaling config YAML: %w", err)
-	}
-
-	if cm.postProcess != nil {
-		if err := cm.postProcess(&config); err != nil {
-			return nil, fmt.Errorf("error in post-processing config: %w", err)
-		}
-	}
-
-	return &config, nil
+	return body, nil
 }
