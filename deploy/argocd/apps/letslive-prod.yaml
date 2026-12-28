@@ -1,0 +1,26 @@
+# Production: whatever deploy/overlays/prod on main says. CI pins image tags
+# there after publishing; Argo CD applies them and reverts manual drift.
+#
+# No resources-finalizer on purpose: deleting this Application leaves the
+# workloads running. PVCs and the namespace carry Prune=false (overlays/prod),
+# so data survives even if they vanish from git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: letslive-prod
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ThNam203/letslive.git
+    targetRevision: main
+    path: deploy/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: letslive
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
