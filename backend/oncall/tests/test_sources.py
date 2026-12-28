@@ -65,7 +65,7 @@ def test_sources_that_do_not_answer(answer):
         assert e.value.source == name
 
 
-def site(playback="https://media.test/v/index.m3u8", playlist="#EXTM3U\n", status=200):
+def site(playback="https://media.site.test/v/index.m3u8", playlist="#EXTM3U\n", status=200):
     def answer(request):
         if request.url.path == "/popular-vods":
             data = [{"id": "1", "playbackUrl": playback}] if playback else []
@@ -110,3 +110,51 @@ def test_local_video_addresses_go_through_the_gateway():
 def test_the_website_is_skipped_without_its_address():
     client = httpx.Client(transport=httpx.MockTransport(site()))
     assert Sources(Settings(site_url=""), client).visit("website") is None
+
+
+def videos(*addresses, playlist="#EXTM3U"):
+    """Sources with these public videos, and the list of what they opened."""
+    opened = []
+
+    def answer(request):
+        opened.append(str(request.url))
+        if request.url.path == "/popular-vods":
+            return httpx.Response(200, json={"data": [{"playbackUrl": a} for a in addresses]})
+        return httpx.Response(200, text=playlist)
+
+    return sources(answer), opened
+
+
+@pytest.mark.parametrize("address", ["http://site.test:abc/index.m3u8", "http://[site.test/index.m3u8"])
+def test_a_video_with_a_broken_address(address):
+    found, _ = videos(address)
+    visit = found.visit("a video")
+    assert (visit.ok, visit.detail) == (False, "its address is broken")
+
+
+@pytest.mark.parametrize(
+    "address", ["http://loki:3100/x", "https://other.test/x", "https://notsite.test/x", "http://envoy:9901/x"]
+)
+def test_only_videos_of_letslive_are_opened(address):
+    found, opened = videos(address, "https://api.site.test/files/index.m3u8")
+    assert found.visit("a video").ok
+    assert opened[1:] == ["https://api.site.test/files/index.m3u8"]
+
+
+def test_the_gateway_is_only_opened_on_its_own_port():
+    found, opened = videos("http://gateway:9901/quitquitquit")
+    found.visit("a video")
+    assert opened[1:] == ["http://gateway:8000/quitquitquit"]
+
+
+def test_a_video_cannot_send_the_helper_elsewhere():
+    opened = []
+
+    def answer(request):
+        opened.append(request.url.host)
+        if request.url.path == "/popular-vods":
+            return httpx.Response(200, json={"data": [{"playbackUrl": "https://api.site.test/x"}]})
+        return httpx.Response(302, headers={"Location": "http://loki:3100/x"})
+
+    assert sources(answer).visit("a video").detail == "HTTP 302"
+    assert "loki" not in opened

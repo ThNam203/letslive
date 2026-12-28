@@ -153,3 +153,9 @@ def test_a_silent_source_does_not_look_like_a_repair():
     sources.down = {"consul"}
     assert rounds(checks, 1, start=180) == ["health:vod"]
     assert rounds(checks, 2, start=240) == ["health:vod", "blind:consul"]
+
+
+def test_pages_of_ignored_services_are_silent():
+    sources, checks = setup(ignore=frozenset({"vod"}))
+    sources.pages = {"a video": BROKEN, "video list": BROKEN, "website": BROKEN}
+    assert rounds(checks, 3) == ["visit:website"]

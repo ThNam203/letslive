@@ -98,3 +98,15 @@ def test_known_services_are_remembered(path):
     incidents = Incidents(path)
     incidents.remember({"vod", "user"})
     assert incidents.known() == {"vod", "chat", "user"}
+
+
+def test_a_restart_starts_the_five_good_minutes_again(path):
+    """Nobody watched in between, so it may have failed again."""
+    before = Incidents(path)
+    before.update([VOD], 0)
+    before.update([], 60)
+    after = Incidents(path)
+    after.update([], 400)
+    assert drain(after) == [("opened", ["vod"])]
+    after.update([], 700)
+    assert drain(after) == [("closed", ["vod"])]

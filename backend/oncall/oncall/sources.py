@@ -75,40 +75,43 @@ class Sources:
         if page in LISTS:
             return self._open(self._settings.gateway_url + LISTS[page])[0]
 
-        address = self._public_video()
+        try:
+            address = self._public_video()
+        except (httpx.InvalidURL, ValueError):
+            return Visit(False, 0, "its address is broken")
         if address is None:
             return None
-        visit, answer = self._open(address)
+        visit, answer = self._open(address, follow_redirects=False)
         if visit.ok and not answer.text.startswith("#EXTM3U"):
             return Visit(False, visit.seconds, "the answer is not a playlist")
         return visit
 
     def _public_video(self) -> str | None:
+        """The first video that LetsLive serves itself. Its address is data, so
+        it must not decide what the helper connects to in here."""
         visit, answer = self._open(self._settings.gateway_url + LISTS["video list"])
         if not visit.ok:
             return None  # the visit of the list reports this
         try:
-            address = next(
-                (v["playbackUrl"] for v in answer.json()["data"] or [] if v.get("playbackUrl")), None
-            )
+            addresses = [v["playbackUrl"] for v in answer.json()["data"] or [] if v.get("playbackUrl")]
         except (ValueError, KeyError, TypeError, AttributeError):
             return None
-        if address is None:
-            return None
 
-        # An address that starts with localhost means the helper itself in here.
-        url, gateway = (
-            httpx.URL(urljoin(self._settings.gateway_url, address)),
-            httpx.URL(self._settings.gateway_url),
-        )
-        if url.host in ("localhost", "127.0.0.1"):
-            url = url.copy_with(scheme=gateway.scheme, host=gateway.host, port=gateway.port)
-        return str(url)
+        gateway = httpx.URL(self._settings.gateway_url)
+        site = httpx.URL(self._settings.site_url).host.removeprefix("www.")
+        for address in addresses:
+            url = httpx.URL(urljoin(self._settings.gateway_url, address))
+            # An address that starts with localhost means the helper itself in here.
+            if url.host in ("localhost", "127.0.0.1", gateway.host):
+                return str(url.copy_with(scheme=gateway.scheme, host=gateway.host, port=gateway.port))
+            if site and (url.host == site or url.host.endswith("." + site)):
+                return str(url)
+        return None
 
-    def _open(self, url: str) -> tuple[Visit, httpx.Response | None]:
+    def _open(self, url: str, follow_redirects: bool = True) -> tuple[Visit, httpx.Response | None]:
         start = time.monotonic()
         try:
-            answer = self._client.get(url, follow_redirects=True)
+            answer = self._client.get(url, follow_redirects=follow_redirects)
         except httpx.HTTPError as e:
             return Visit(False, time.monotonic() - start, f"no answer ({type(e).__name__})"), None
         seconds = time.monotonic() - start

@@ -35,6 +35,9 @@ class Incidents:
         self._close_after = close_after
         self._db = sqlite3.connect(path)
         self._db.executescript(TABLES)
+        # Nobody watched while the helper was off, so "good since" starts again.
+        with self._db:
+            self._db.execute("UPDATE incidents SET good_since = NULL WHERE closed IS NULL")
 
     def update(self, symptoms: list[Symptom], now: float) -> None:
         """Takes in what is wrong right now. At most one incident is open, and

@@ -67,3 +67,8 @@ def test_what_counts_as_sent():
         assert not send(later)
     # Discord will never take this message, and it must not hold up the next ones
     assert send(400)
+
+
+def test_private_data_in_the_title():
+    odd = Symptom("health:an@example.com", "an@example.com", "gone")
+    assert "an@example.com" not in text(render(event("opened", odd)))

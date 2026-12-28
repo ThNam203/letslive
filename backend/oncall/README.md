@@ -11,7 +11,7 @@ It looks once a minute.
 | | Problem when |
 |---|---|
 | Health | a service fails its check in Consul, or is missing there, for 2 minutes |
-| Pages | the website, the lists of videos and livestreams, or a public video fail 3 times in a row, or take over 3 seconds 5 times in a row |
+| Pages | the website, the lists of videos and livestreams, or a public video on LetsLive's own addresses fail 3 times in a row, or take over 3 seconds 5 times in a row |
 | Errors | a service or the gateway gives 5 or more 5xx answers in 5 minutes |
 | Restarts | a service starts 3 or more times in 10 minutes |
 | Itself | Consul or Loki doesn't answer 3 times in a row |
@@ -24,7 +24,7 @@ Everything that breaks while a problem is open joins the same incident. It is ov
 2. Set `ONCALL_DISCORD_WEBHOOK` to it: in `.env` on your computer, or as a GitHub secret for the server. The address is a secret, because anybody who has it can post to your channel.
 3. Recommended: make a check on healthchecks.io with a period of 1 minute and 15 minutes of grace, and set `ONCALL_HEARTBEAT_URL`. If the whole server is down, the helper is too, and this is what warns you.
 
-Set `ONCALL_IGNORE` to the names of services that are off on purpose, such as `finance,chat`. The other settings are in `oncall/config.py`.
+Set `ONCALL_IGNORE` to the names of services that are off on purpose, such as `finance,chat`. If you run `docker-compose.yaml` on your own computer, set `ONCALL_SITE_URL=http://host.docker.internal:5000`, because `localhost` means the helper itself in there. The other settings are in `oncall/config.py`.
 
 ## Private data
 

@@ -29,7 +29,7 @@ def render(event: Event) -> dict:
     return {
         "embeds": [
             {
-                "title": _short(title, 256),
+                "title": _short(redact(title), 256),
                 "description": _short(lines, 4096),
                 "color": color,
                 "timestamp": datetime.fromtimestamp(event.at, UTC).isoformat(),

@@ -58,8 +58,8 @@ Part 2 (recordings, the AI investigation, measured results) gets its own plan on
 
 **Produces:**
 - `Settings` (from `ONCALL_*` variables)
-- `Sources` with `health() -> dict[str, bool]`, `server_errors() -> dict[str, int]`, `starts() -> dict[str, int]`, `visit(name) -> Visit(ok, seconds, detail)`; each raises `SourceDown` when it can't answer
-- `Checks(settings, sources).run(now) -> list[Symptom]`, `Symptom(key, part, text)`; `key` is stable while the same problem lasts
+- `Sources` with `health() -> dict[str, Health(ok, detail)]`, `server_errors() -> dict[str, int]`, `starts() -> dict[str, int]`, `visit(name) -> Visit(ok, seconds, detail)`, or `None` when there is nothing to open; each raises `SourceDown` when it can't answer
+- `Checks(settings, sources, known).run(now) -> list[Symptom]`, `Symptom(key, part, text)`; `key` is stable while the same problem lasts
 
 - [x] Tests, one for each rule in Global Constraints, just below and at the limit; 404s never count; a missing service counts only if it was seen before; `SourceDown` gives the symptom `blind:<source>`.
 - [x] Implement, pass, commit.
@@ -68,7 +68,7 @@ Part 2 (recordings, the AI investigation, measured results) gets its own plan on
 
 **Files:** create `oncall/incidents.py`, `tests/test_incidents.py`.
 
-**Produces:** `Incidents(path).update(symptoms, now) -> list[Event]`, where an event is `opened`, `grew` or `closed` and stays pending until `sent(event)`.
+**Produces:** `Incidents(path)` with `update(symptoms, now)`, `pending() -> list[Event]` and `sent(event.id, now)`. An event is `opened`, `grew` or `closed` and stays pending until it is marked as sent.
 
 - [x] Tests: seven symptoms make one incident; a new symptom joins it; it closes after five good minutes and not while a source is blind; a restart keeps it; an event that wasn't sent comes back.
 - [x] Implement with SQLite, pass, commit.

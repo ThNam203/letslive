@@ -235,7 +235,7 @@ services:
       - ONCALL_HEARTBEAT_URL=${ONCALL_HEARTBEAT_URL:-}
       - ONCALL_IGNORE=${ONCALL_IGNORE:-}
       - ONCALL_DATABASE=/data/oncall.db
-      - ONCALL_SITE_URL=${CLIENT_URL}
+      - ONCALL_SITE_URL=${ONCALL_SITE_URL:-${CLIENT_URL}}
     volumes:
       - oncall_data:/data
     networks:

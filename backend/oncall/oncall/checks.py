@@ -97,6 +97,8 @@ class Checks:
     def _visits(self) -> list[Symptom]:
         found = []
         for page, (part, title) in PAGES.items():
+            if part in self._settings.ignore:
+                continue
             visit = self._sources.visit(page)
             failed = visit is not None and not visit.ok
             slow = visit is not None and visit.ok and visit.seconds > self._settings.slow_after
