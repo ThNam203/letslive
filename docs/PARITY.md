@@ -100,4 +100,3 @@ Gateway prefixes mobile never calls through `ApiEndpoints`.
 - `/payments` - Stripe payment history is out of scope for mobile
 - `/gifts` - gateway route with no backend handler (user service only has `/user/{id}/gifts/received`, `/user/me/gifts/sent`) and no web caller
 - `/livestreamings` - gateway route with no backend handler and no web caller
-- `/is-streaming` - gateway route with no backend handler and no web caller
