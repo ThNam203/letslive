@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transcode
+  labels:
+    app.kubernetes.io/name: transcode
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate # RWO volumes and the RTMP port: never two pods at once
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: transcode
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: transcode
+        app.kubernetes.io/component: backend
+    spec:
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: transcode
+          image: sen1or/letslive-transcode
+          ports:
+            - name: http
+              containerPort: 8889
+            - name: rtmp
+              containerPort: 1935
+          envFrom:
+            - configMapRef:
+                name: public-urls
+          env:
+            - name: CONFIG_FILE
+              value: /etc/letslive/config.yaml
+            - name: REGISTRY_TYPE
+              value: kubernetes
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: MINIO_ROOT_USER
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: MINIO_ROOT_PASSWORD
+            - name: TRANSCODE_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: TRANSCODE_DB_USER
+            - name: TRANSCODE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: TRANSCODE_DB_PASSWORD
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 4
+          startupProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60 # up to 5 min: waits for postgres, runs migrations
+          resources:
+            requests:
+              cpu: 500m
+              memory: 256Mi
+            limits:
+              memory: 2Gi # ffmpeg encodes; no CPU limit so a live stream can use idle cores
+          volumeMounts:
+            - name: config
+              mountPath: /etc/letslive
+              readOnly: true
+            - name: hls-public
+              mountPath: /var/lib/transcode/hls/public
+            - name: hls-private
+              mountPath: /var/lib/transcode/hls/private
+      volumes:
+        - name: config
+          configMap:
+            name: transcode-config
+        - name: hls-public
+          persistentVolumeClaim:
+            claimName: transcode-hls-public
+        - name: hls-private
+          persistentVolumeClaim:
+            claimName: transcode-hls-private

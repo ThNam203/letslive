@@ -1,0 +1,70 @@
+# transcode service config for Kubernetes, from letslive-configs/transcode_service-prod.yml.
+# Mounted as a ConfigMap at /etc/letslive/config.yaml (CONFIG_FILE); its dollar-brace
+# placeholders come from the overlay's public-urls ConfigMap.
+service:
+  name: "transcode"
+  hostname: "transcode"
+  apiPort: 7779 # TODO: suppose to serve some api call like health check but it is belonging to "port" of webserver, needs adjusting
+  rtmpBindAddress: "0.0.0.0"
+  port: 1935
+
+rtmp:
+  port: 1935
+
+database:
+  migration-path: "/usr/src/app/migrations"
+  host: postgres
+  port: 5432
+  name: "letslive_vod"
+  params:
+    - "sslmode=disable"
+
+transcode:
+  publicHLSPath: /var/lib/transcode/hls/public
+  privateHLSPath: /var/lib/transcode/hls/private
+  vodPlaybackUrlPrefix: ${PUBLIC_API_URL}/transcode/vods
+
+  ffmpegSetting:
+    ffmpegPath: /usr/bin/ffmpeg
+    masterFileName: index.m3u8
+    hlsTime: 4
+    crf: 24
+    preset: ultrafast
+    hlsListSize: 10
+    hlsMaxSize: 20
+
+    # adaptive bitrate streaming config
+    qualities:
+      - resolution: 640x360
+        maxBitrate: 365k
+        fps: 30
+        bufSize: 730k
+      - resolution: 1280x720
+        maxBitrate: 2.0M
+        fps: 30
+        bufSize: 4M
+      - resolution: 1920x1080
+        maxBitrate: 3.0M
+        fps: 30
+        bufSize: 6.0M
+
+ipfs:
+  enabled: false
+  gateway: http://localhost:8888 # the nginx server address (docker-compose.yaml file)
+  bootstrapNodeAddr: /ip4/10.5.0.2/tcp/4001/p2p/QmSHeyuLfNPnfG5S1JfJcgxPsVQ23u3JYWnRyYm4vkLGJb # use to connect this service (ipfs) to the network
+
+minio:
+  enabled: true
+  host: minio
+  port: 9000
+  bucketName: "livestreams"
+  uploadBucketName: "vods" # used for getting uploaded-vod from minio
+  returnURL: "${PUBLIC_API_URL}/files"
+
+webserver:
+  port: 8889
+
+tracer:
+  endpoint: "otel-collector:4318"
+  secure: false
+  batchTimeout: 5000 # milli

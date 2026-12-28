@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finance
+  labels:
+    app.kubernetes.io/name: finance
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: finance
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: finance
+        app.kubernetes.io/component: backend
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: finance
+          image: sen1or/letslive-finance
+          ports:
+            - name: http
+              containerPort: 7783
+          envFrom:
+            - configMapRef:
+                name: public-urls
+          env:
+            - name: CONFIG_FILE
+              value: /etc/letslive/config.yaml
+            - name: REGISTRY_TYPE
+              value: kubernetes
+            - name: JWKS_URL
+              value: http://auth:7777/v1/.well-known/jwks.json
+            - name: FINANCE_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: FINANCE_DB_USER
+            - name: FINANCE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: FINANCE_DB_PASSWORD
+            - name: FINANCE_STRIPE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: FINANCE_STRIPE_API_KEY
+            - name: FINANCE_STRIPE_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: FINANCE_STRIPE_WEBHOOK_SECRET
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 4
+          startupProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60 # up to 5 min: waits for postgres, runs migrations
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/letslive
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: finance-config

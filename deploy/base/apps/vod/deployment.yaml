@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vod
+  labels:
+    app.kubernetes.io/name: vod
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vod
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vod
+        app.kubernetes.io/component: backend
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: vod
+          image: sen1or/letslive-vod
+          ports:
+            - name: http
+              containerPort: 7782
+          envFrom:
+            - configMapRef:
+                name: public-urls
+          env:
+            - name: CONFIG_FILE
+              value: /etc/letslive/config.yaml
+            - name: REGISTRY_TYPE
+              value: kubernetes
+            - name: JWKS_URL
+              value: http://auth:7777/v1/.well-known/jwks.json
+            - name: VOD_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: VOD_DB_USER
+            - name: VOD_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: VOD_DB_PASSWORD
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: MINIO_ROOT_USER
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: letslive-secrets
+                  key: MINIO_ROOT_PASSWORD
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 4
+          startupProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60 # up to 5 min: waits for postgres, runs migrations
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/letslive
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: vod-config

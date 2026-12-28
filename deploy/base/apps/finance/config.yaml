@@ -1,0 +1,30 @@
+# finance service config for Kubernetes, from letslive-configs/finance_service-prod.yml.
+# Mounted as a ConfigMap at /etc/letslive/config.yaml (CONFIG_FILE); its dollar-brace
+# placeholders come from the overlay's public-urls ConfigMap.
+service:
+  name: "finance"
+  hostname: "finance"
+  apiBindAddress: "0.0.0.0"
+  apiPort: 7783
+
+database:
+  migration-path: "/usr/src/app/migrations"
+  host: postgres
+  port: 5432
+  name: letslive_finance
+  params:
+    - "sslmode=disable"
+
+tracer:
+  endpoint: "otel-collector:4318"
+  secure: false
+  batchTimeout: 5000 # milli
+
+deposit:
+  minAmount: 100
+  maxAmount: 1000000
+
+stripe:
+  fiatCurrencyCode: "usd"
+  successUrl: "${PUBLIC_WEB_URL}/wallet/overview"
+  cancelUrl: "${PUBLIC_WEB_URL}/wallet/deposit"
