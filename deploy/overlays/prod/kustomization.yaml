@@ -57,20 +57,20 @@ images:
   # this after every build). The first tags were built on the server before
   # this branch was merged: `d3af1469` and the web image Compose ran at cutover.
   - name: sen1or/letslive-auth
-    newTag: d3af1469
+    newTag: 845629b236365cf4008caadb5bee56e1c752a40a
   - name: sen1or/letslive-user
-    newTag: d3af1469
+    newTag: 845629b236365cf4008caadb5bee56e1c752a40a
   - name: sen1or/letslive-chat
-    newTag: d3af1469
+    newTag: 845629b236365cf4008caadb5bee56e1c752a40a
   - name: sen1or/letslive-livestream
-    newTag: d3af1469
+    newTag: 845629b236365cf4008caadb5bee56e1c752a40a
   - name: sen1or/letslive-vod
-    newTag: d3af1469
+    newTag: 845629b236365cf4008caadb5bee56e1c752a40a
   - name: sen1or/letslive-finance
-    newTag: d3af1469
+    newTag: 845629b236365cf4008caadb5bee56e1c752a40a
   - name: sen1or/letslive-realtime
-    newTag: d3af1469
+    newTag: 845629b236365cf4008caadb5bee56e1c752a40a
   - name: sen1or/letslive-transcode
-    newTag: d3af1469
+    newTag: 845629b236365cf4008caadb5bee56e1c752a40a
   - name: sen1or/letslive-web
-    newTag: compose-65d6e789
+    newTag: 845629b236365cf4008caadb5bee56e1c752a40a
