@@ -1,0 +1,14 @@
+# The whole letslive stack. Overlays (deploy/overlays/*) pick the namespace,
+# the public URLs, the image tags and how traffic gets in.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: letslive
+resources:
+  - apps
+  - gateway
+  - web
+  - data
+  - observability
+  - tools
