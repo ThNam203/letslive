@@ -34,6 +34,7 @@ def test_a_closed_incident_says_how_long_it_took():
         render(event("closed", VOD, ended=14 * 60))["embeds"][0]["title"]
         == "🟢 Working again after 14 min: vod"
     )
+    assert "What was wrong:" in text(render(event("closed", VOD, ended=14 * 60)))
     long = render(event("closed", VOD, ended=125 * 60))
     assert long["embeds"][0]["title"] == "🟢 Working again after 2 h 5 min: vod"
 

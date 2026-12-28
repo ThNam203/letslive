@@ -9,7 +9,7 @@
 set -euo pipefail
 
 GO_SERVICES=(auth user finance transcode livestream chat vod realtime)
-ALL_SERVICES=("${GO_SERVICES[@]}" configserver web)
+ALL_SERVICES=("${GO_SERVICES[@]}" configserver oncall web)
 
 base="${1:-}"
 head="${2:-HEAD}"
@@ -45,6 +45,7 @@ for service in "${GO_SERVICES[@]}"; do
 done
 
 touched '^backend/configserver/' && echo configserver
+touched '^backend/oncall/' && echo oncall
 touched '^web/' && echo web
 
 exit 0

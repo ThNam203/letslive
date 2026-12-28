@@ -19,7 +19,7 @@ scrape_configs:
         # Leave out Loki, Promtail, Tempo and Grafana, or their lines go in circles.
         filters:
           - name: name
-            values: ["^/?letslive-(auth|user|livestream|transcode|vod|finance|chat|realtime|web|configserver|envoy|db|chat-db|nats|minio|consul)$"]
+            values: ["^/?letslive-(auth|user|livestream|transcode|vod|finance|chat|realtime|web|configserver|envoy|db|chat-db|nats|minio|consul|oncall)$"]
     relabel_configs:
       # clean up container name (remove leading slash)
       - source_labels: ["__meta_docker_container_name"]

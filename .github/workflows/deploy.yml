@@ -85,6 +85,11 @@ jobs:
           GRAFANA_SECURITY_ADMIN_USER=${{ secrets.GRAFANA_SECURITY_ADMIN_USER }}
           GRAFANA_SECURITY_ADMIN_PASSWORD=${{ secrets.GRAFANA_SECURITY_ADMIN_PASSWORD }}
 
+          # On-call helper (off without the webhook)
+          ONCALL_DISCORD_WEBHOOK=${{ secrets.ONCALL_DISCORD_WEBHOOK }}
+          ONCALL_HEARTBEAT_URL=${{ secrets.ONCALL_HEARTBEAT_URL }}
+          ONCALL_IGNORE=${{ vars.ONCALL_IGNORE }}
+
           # Frontend environment variables
           NEXT_PUBLIC_BACKEND_PROTOCOL=${{ secrets.NEXT_PUBLIC_BACKEND_PROTOCOL }}
           NEXT_PUBLIC_BACKEND_IP_ADDRESS=${{ secrets.NEXT_PUBLIC_BACKEND_IP_ADDRESS }}

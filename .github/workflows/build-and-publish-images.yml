@@ -48,7 +48,7 @@ jobs:
           backend="$({ grep -vx web <<<"$services" || true; } | jq -Rnc '
             [inputs | select(length > 0) | {
               name: .,
-              context: (if . == "configserver" then "./backend/configserver" else "./backend" end)
+              context: (if . == "configserver" or . == "oncall" then "./backend/" + . else "./backend" end)
             }]')"
           web=false
           grep -qx web <<<"$services" && web=true

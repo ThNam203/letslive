@@ -250,6 +250,23 @@ services:
       chat_db:
         condition: service_healthy
 
+  # tells the owner when something breaks; stays off without ONCALL_DISCORD_WEBHOOK
+  oncall:
+    build: ./backend/oncall
+    container_name: letslive-oncall
+    environment:
+      - ONCALL_DISCORD_WEBHOOK=${ONCALL_DISCORD_WEBHOOK:-}
+      - ONCALL_HEARTBEAT_URL=${ONCALL_HEARTBEAT_URL:-}
+      - ONCALL_IGNORE=${ONCALL_IGNORE:-}
+      - ONCALL_DATABASE=/data/oncall.db
+      - ONCALL_SITE_URL=http://host.docker.internal:5000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - oncall_data:/data
+    networks:
+      general_network:
+
   swagger-ui:
     image: swaggerapi/swagger-ui
     container_name: letslive-api-docs
@@ -503,6 +520,7 @@ volumes:
   grafana_data:
   loki_data:
   tempo_data:
+  oncall_data:
   nats_data:
   transcode_hls_public:
   transcode_hls_private:

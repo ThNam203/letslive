@@ -37,20 +37,20 @@ Part 2 (recordings, the AI investigation, measured results) gets its own plan on
 
 **Produces:** every log line made during a request has the JSON fields `requestId` and `traceId`, once each.
 
-- [ ] Tests: the ID is on `Errorw` and `Errorf` lines; `Errorf` text gets no extra words; a line without a request has neither field; a `nil` context doesn't crash; the access log has one `requestId` and takes `traceId` from the gateway's `traceparent`; `SetRequestIDHeader` forwards the ID it was given.
-- [ ] Run them, see them fail.
-- [ ] Replace `appendAdditionalFieldsFromCtx` with `fromContext(ctx) *zap.SugaredLogger`, which uses `Logger.With(...)`. Adding to the arguments would break the `...f` functions, where they fill in the text. Drop `isOddContext`: it never reached a log and would now be on most lines.
-- [ ] The access log reads the trace from the request headers, because the span starts further inside.
-- [ ] All nine Go suites pass. Commit.
+- [x] Tests: the ID is on `Errorw` and `Errorf` lines; `Errorf` text gets no extra words; a line without a request has neither field; a `nil` context doesn't crash; the access log has one `requestId` and takes `traceId` from the gateway's `traceparent`; `SetRequestIDHeader` forwards the ID it was given.
+- [x] Run them, see them fail.
+- [x] Replace `appendAdditionalFieldsFromCtx` with `fromContext(ctx) *zap.SugaredLogger`, which uses `Logger.With(...)`. Adding to the arguments would break the `...f` functions, where they fill in the text. Drop `isOddContext`: it never reached a log and would now be on most lines.
+- [x] The access log reads the trace from the request headers, because the span starts further inside.
+- [x] All nine Go suites pass. Commit.
 
 ### Task 2: Collect all logs and keep them
 
 **Files:** modify `configs/promtail.yaml`, `docker-compose.yaml`, `docker-compose-dev.yaml`.
 
-- [ ] Promtail follows only the named `letslive-*` containers, chosen with a Docker filter. A relabel rule isn't enough: Promtail sends the lines of dropped containers anyway, without a name. Loki, Promtail, Tempo, Grafana and the trace collector stay out.
-- [ ] Pin Tempo, Loki, Promtail and the collector. `tempo:latest` (2.10.3 here) refuses `configs/tempo.yaml` and stops at start; 2.8.1 works.
-- [ ] Volumes on folders the images own, or they can't write: `loki_data` on `/loki`, `tempo_data` on `/var/tempo`. `restart: always` for Loki, Tempo, the collector and Grafana. Traces are kept 48 hours, like logs.
-- [ ] Check with real containers under a separate project name: write a line, remove and recreate Loki, find the line again. Both images must be able to write to their new volume. Commit.
+- [x] Promtail follows only the named `letslive-*` containers, chosen with a Docker filter. A relabel rule isn't enough: Promtail sends the lines of dropped containers anyway, without a name. Loki, Promtail, Tempo, Grafana and the trace collector stay out.
+- [x] Pin Tempo, Loki, Promtail and the collector. `tempo:latest` (2.10.3 here) refuses `configs/tempo.yaml` and stops at start; 2.8.1 works.
+- [x] Volumes on folders the images own, or they can't write: `loki_data` on `/loki`, `tempo_data` on `/var/tempo`. `restart: always` for Loki, Tempo, the collector and Grafana. Traces are kept 48 hours, like logs.
+- [x] Check with real containers under a separate project name: write a line, remove and recreate Loki, find the line again. Both images must be able to write to their new volume. Commit.
 
 ### Task 3: The checks
 
@@ -61,8 +61,8 @@ Part 2 (recordings, the AI investigation, measured results) gets its own plan on
 - `Sources` with `health() -> dict[str, bool]`, `server_errors() -> dict[str, int]`, `starts() -> dict[str, int]`, `visit(name) -> Visit(ok, seconds, detail)`; each raises `SourceDown` when it can't answer
 - `Checks(settings, sources).run(now) -> list[Symptom]`, `Symptom(key, part, text)`; `key` is stable while the same problem lasts
 
-- [ ] Tests, one for each rule in Global Constraints, just below and at the limit; 404s never count; a missing service counts only if it was seen before; `SourceDown` gives the symptom `blind:<source>`.
-- [ ] Implement, pass, commit.
+- [x] Tests, one for each rule in Global Constraints, just below and at the limit; 404s never count; a missing service counts only if it was seen before; `SourceDown` gives the symptom `blind:<source>`.
+- [x] Implement, pass, commit.
 
 ### Task 4: Incidents
 
@@ -70,8 +70,8 @@ Part 2 (recordings, the AI investigation, measured results) gets its own plan on
 
 **Produces:** `Incidents(path).update(symptoms, now) -> list[Event]`, where an event is `opened`, `grew` or `closed` and stays pending until `sent(event)`.
 
-- [ ] Tests: seven symptoms make one incident; a new symptom joins it; it closes after five good minutes and not while a source is blind; a restart keeps it; an event that wasn't sent comes back.
-- [ ] Implement with SQLite, pass, commit.
+- [x] Tests: seven symptoms make one incident; a new symptom joins it; it closes after five good minutes and not while a source is blind; a restart keeps it; an event that wasn't sent comes back.
+- [x] Implement with SQLite, pass, commit.
 
 ### Task 5: Messages and the loop
 
@@ -79,13 +79,13 @@ Part 2 (recordings, the AI investigation, measured results) gets its own plan on
 
 **Produces:** `redact(text) -> str`; `render(event) -> dict`; `run_once(now)`.
 
-- [ ] Tests: emails, IPv4 and IPv6, bearer tokens, JWTs and `password=` values are removed, while times, versions and IDs stay; Discord mentions can't fire; a failed send is retried; nothing is raised in the first five minutes; healthchecks.io is pinged on every round, including rounds with problems.
-- [ ] Implement, pass, commit.
+- [x] Tests: emails, IPv4 and IPv6, bearer tokens, JWTs and `password=` values are removed, while times, versions and IDs stay; Discord mentions can't fire; a failed send is retried; nothing is raised in the first five minutes; healthchecks.io is pinged on every round, including rounds with problems.
+- [x] Implement, pass, commit.
 
 ### Task 6: Run it with Let's Live
 
 **Files:** create `backend/oncall/Dockerfile`, `backend/oncall/README.md`; modify both compose files, `example.env`, `.github/workflows/{build-and-publish-images,deploy,test}.yml`, `.github/scripts/changed-services.sh`.
 
-- [ ] Real Loki, Promtail and Consul, with a stand-in for Discord: stop a service and see one alert, start it and see it close.
-- [ ] `changed-services.sh` prints `oncall` when only that folder changes, and still nothing else.
-- [ ] README: what it does, settings, how to try it. Commit.
+- [x] Real Loki, Promtail and Consul, with a stand-in for Discord: stop a service and see one alert, start it and see it close.
+- [x] `changed-services.sh` prints `oncall` when only that folder changes, and still nothing else.
+- [x] README: what it does, settings, how to try it. Commit.

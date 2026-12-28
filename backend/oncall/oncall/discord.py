@@ -24,6 +24,8 @@ def render(event: Event) -> dict:
         time=_duration((event.ended or event.at) - event.started),
     )
     lines = "\n".join(f"• {redact(s.text)}" for s in event.symptoms)
+    if event.kind == "closed":
+        lines = "What was wrong:\n" + lines
     return {
         "embeds": [
             {

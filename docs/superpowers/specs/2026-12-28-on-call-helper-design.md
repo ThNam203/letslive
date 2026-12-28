@@ -1,11 +1,11 @@
 ---
 ticket: ON-CALL
-status: proposed
+status: approved, part 1 built (watcher and plain alerts)
 ---
 
 # On-call helper: design
 
-Date: 2026-12-28 · Branch: `feat/on-call-helper`, from `main` (not created yet)
+Date: 2026-12-28 · Branch: `feat/on-call-helper`, from `main`
 
 ## Why
 
@@ -145,7 +145,9 @@ The helper would be half blind without the first three:
 3. **Every deploy deletes logs and traces.** `deploy.yml` runs
    `docker compose down`, and Loki and Tempo keep their data inside the
    container. Give both a volume. Loki, Tempo, the trace collector and Grafana
-   also need `restart: always`, so they return after a reboot.
+   also need `restart: always`, so they return after a reboot. Found while
+   building: `tempo:latest` stopped accepting `configs/tempo.yaml`, so the
+   versions are pinned now.
 
 ## Proving it works
 
