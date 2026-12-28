@@ -13,12 +13,14 @@ scrape_configs:
   - job_name: docker
     docker_sd_configs:
       - host: unix:///var/run/docker.sock
+        refresh_interval: 15s
+        # Choose the containers here and not with a relabel rule: Promtail still
+        # sends the lines of a container that a rule drops, without a name.
+        # Leave out Loki, Promtail, Tempo and Grafana, or their lines go in circles.
+        filters:
+          - name: name
+            values: ["^/?letslive-(auth|user|livestream|transcode|vod|finance|chat|realtime|web|configserver|envoy|db|chat-db|nats|minio|consul)$"]
     relabel_configs:
-      # keep only containers that match your service names
-      - source_labels: ["__meta_docker_container_name"]
-        regex: "/letslive-(auth|user|livestream|transcode|vod|finance|chat).*"
-        action: keep
-
       # clean up container name (remove leading slash)
       - source_labels: ["__meta_docker_container_name"]
         regex: "/(.*)"

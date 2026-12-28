@@ -13,4 +13,11 @@ storage:
   trace:
     backend: local
     local:
-      path: /tmp/tempo
+      path: /var/tempo/blocks
+    wal:
+      path: /var/tempo/wal
+
+# as long as Loki keeps the logs
+compactor:
+  compaction:
+    block_retention: 48h

@@ -337,6 +337,7 @@ services:
   grafana:
     image: grafana/grafana:latest
     container_name: letslive-grafana
+    restart: always
     environment:
       - GRAFANA_SECURITY_ADMIN_USER=${GRAFANA_SECURITY_ADMIN_USER}
       - GRAFANA_SECURITY_ADMIN_PASSWORD=${GRAFANA_SECURITY_ADMIN_PASSWORD}
@@ -352,11 +353,14 @@ services:
         ipv4_address: 172.29.0.12
 
   tempo:
-    image: grafana/tempo:latest
+    # pinned: a newer version refused this config and stopped at start
+    image: grafana/tempo:2.8.1
     container_name: letslive-grafana-tempo
+    restart: always
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
       - ./configs/tempo.yaml:/etc/tempo.yaml
+      - tempo_data:/var/tempo
     expose:
       - "3200"
       - "4318"
@@ -367,8 +371,9 @@ services:
         ipv4_address: 172.29.0.13
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:latest
+    image: otel/opentelemetry-collector-contrib:0.149.0
     container_name: letslive-otel-collector
+    restart: always
     volumes:
       - ./configs/otel-collector-config.yaml:/etc/otel-collector-config.yaml
     command: --config /etc/otel-collector-config.yaml
@@ -383,21 +388,23 @@ services:
         ipv4_address: 172.29.0.11
 
   loki:
-    image: grafana/loki:latest
+    image: grafana/loki:3.7.1
     container_name: letslive-loki
+    restart: always
     expose:
       - "3100"
     ports:
       - "3100:3100"
     volumes:
       - ./configs/loki.yaml:/etc/loki/local-config.yaml
+      - loki_data:/loki
     command: -config.file=/etc/loki/local-config.yaml
     networks:
       general_network:
         ipv4_address: 172.29.1.1
 
   promtail:
-    image: grafana/promtail:latest
+    image: grafana/promtail:3.6.8
     container_name: letslive-promtail
     restart: always
     volumes:
@@ -494,6 +501,8 @@ volumes:
   minio_data:
   consul_data:
   grafana_data:
+  loki_data:
+  tempo_data:
   nats_data:
   transcode_hls_public:
   transcode_hls_private:

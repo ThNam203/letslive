@@ -47,8 +47,9 @@ Part 2 (recordings, the AI investigation, measured results) gets its own plan on
 
 **Files:** modify `configs/promtail.yaml`, `docker-compose.yaml`, `docker-compose-dev.yaml`.
 
-- [ ] Promtail keeps every `letslive-*` container except Loki, Promtail, Grafana, Tempo and the trace collector, whose own output would feed back into Loki.
-- [ ] Volumes `loki_data` on `/tmp/loki` and `tempo_data` on `/tmp/tempo`; `restart: always` for Loki, Tempo, the trace collector and Grafana.
+- [ ] Promtail follows only the named `letslive-*` containers, chosen with a Docker filter. A relabel rule isn't enough: Promtail sends the lines of dropped containers anyway, without a name. Loki, Promtail, Tempo, Grafana and the trace collector stay out.
+- [ ] Pin Tempo, Loki, Promtail and the collector. `tempo:latest` (2.10.3 here) refuses `configs/tempo.yaml` and stops at start; 2.8.1 works.
+- [ ] Volumes on folders the images own, or they can't write: `loki_data` on `/loki`, `tempo_data` on `/var/tempo`. `restart: always` for Loki, Tempo, the collector and Grafana. Traces are kept 48 hours, like logs.
 - [ ] Check with real containers under a separate project name: write a line, remove and recreate Loki, find the line again. Both images must be able to write to their new volume. Commit.
 
 ### Task 3: The checks
