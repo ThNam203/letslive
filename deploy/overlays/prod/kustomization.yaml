@@ -14,6 +14,16 @@ configMapGenerator:
       - PUBLIC_WEB_URL=https://letslive.work
       - PUBLIC_WEB_HOST=letslive.work
 patches:
+  # Data lives on local-path volumes (reclaim policy Delete). Even if a claim
+  # disappears from git, Argo CD must not delete it. StatefulSet claims come
+  # from volumeClaimTemplates and are never pruned.
+  - target:
+      kind: PersistentVolumeClaim
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          argocd.argoproj.io/sync-options: Prune=false,Delete=false
   - target:
       kind: Service
       name: envoy
