@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"os"
 	"time"
 )
 
@@ -18,6 +19,16 @@ type Registry interface {
 	ServiceAddresses(ctx context.Context, serviceName string) ([]string, error)
 	// ServiceAddress choose one adddress from service addresses and return
 	ServiceAddress(ctx context.Context, serviceName string) (string, error)
+}
+
+// NewRegistryFromEnv picks the registry the deployment uses: REGISTRY_TYPE
+// "kubernetes" finds services through cluster DNS; anything else (the default,
+// docker compose) uses Consul at REGISTRY_SERVICE_ADDRESS.
+func NewRegistryFromEnv() (Registry, error) {
+	if os.Getenv("REGISTRY_TYPE") == "kubernetes" {
+		return NewKubernetesRegistry(), nil
+	}
+	return NewConsulRegistry(os.Getenv("REGISTRY_SERVICE_ADDRESS"))
 }
 
 // ErrNotFound is returned when no service addresses are found.
