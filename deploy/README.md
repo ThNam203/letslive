@@ -22,6 +22,7 @@ deploy/
     generate.sh            refresh the files shared with compose (--check for CI)
     create-secret.sh       build the letslive-secrets Secret from an env file
     pin-images.sh          pin image tags in an overlay (CI uses it after publishing)
+    check-cors.sh          check which sites the gateway lets call the API (CI runs it)
   reports/                 staging end-to-end test, production cutover
 ```
 
@@ -36,9 +37,10 @@ deploy/
    It also reverts manual changes (self-heal) and removes objects deleted from
    git (prune), except the namespace and volumes, which carry `Prune=false`.
 
-`deploy-check` gates pull requests: generated files must be current and every
-overlay must render. Secrets are not in git: `letslive-secrets` is created on
-the host with `scripts/create-secret.sh` and Argo CD leaves it alone.
+`deploy-check` gates pull requests: generated files must be current, every
+overlay must render and the gateway must refuse other websites. Secrets are not
+in git: `letslive-secrets` is created on the host with
+`scripts/create-secret.sh` and Argo CD leaves it alone.
 
 Argo CD's UI: `kubectl -n argocd port-forward svc/argocd-server 8080:443`, then
 https://localhost:8080 as `admin`; the first password is in the
@@ -63,7 +65,9 @@ These files under `base/` are copies of what compose uses, so each keeps a
 single source:
 
 - `gateway/envoy/envoy.yaml`: from `configs/envoy/envoy.yaml`, with the Consul
-  DNS resolvers and `.service.consul` suffixes removed (`scripts/envoy_k8s.py`)
+  DNS resolvers and `.service.consul` suffixes removed and the allowed sites
+  replaced (`scripts/envoy_k8s.py`); `gateway/envoy/render.sh` fills in the web
+  address when Envoy starts
 - `data/postgres/initdb/`: from `docker-entrypoint-initdb.d/`
 - `observability/{otel-collector,tempo,loki}/*.yaml`: from `configs/`
 - `tools/api-docs/specs/`: from `backend/*/docs/openapi.yaml`

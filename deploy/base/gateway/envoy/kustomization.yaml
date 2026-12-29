@@ -9,3 +9,4 @@ configMapGenerator:
   - name: envoy-config
     files:
       - envoy.yaml
+      - render.sh

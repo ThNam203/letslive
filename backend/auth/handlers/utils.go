@@ -45,7 +45,7 @@ func (h *AuthHandler) setRefreshTokenCookie(w http.ResponseWriter, refreshToken 
 		MaxAge:   maxAge,
 		HttpOnly: true,
 		Secure:   true,
-		SameSite: http.SameSiteNoneMode, // use none for cross site cookie, im using different domains for fe and be
+		SameSite: http.SameSiteLaxMode, // the web app and the API share a site (letslive.work); others must not send it
 	})
 }
 
@@ -58,7 +58,7 @@ func (h *AuthHandler) setAccessTokenCookie(w http.ResponseWriter, accessToken st
 		MaxAge:      maxAge,
 		HttpOnly:    true,
 		Secure:      true,
-		SameSite:    http.SameSiteNoneMode,
+		SameSite:    http.SameSiteLaxMode,
 		Partitioned: true,
 	})
 

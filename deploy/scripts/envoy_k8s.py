@@ -6,8 +6,12 @@ check reads); only service discovery differs. In docker compose every cluster
 resolves `<svc>.service.consul` through Consul's DNS (or Docker's at
 127.0.0.11). In Kubernetes the Service name itself resolves through the pod's
 resolver, so this drops each cluster's custom `typed_dns_resolver_config` and
-the `.service.consul` suffix. Standard library only, line based, so the output
-keeps the source's layout and comments.
+the `.service.consul` suffix.
+
+The sites that may call the API differ too: the source allows local addresses,
+the output names the deployment's own site, which render.sh fills in when Envoy
+starts. Standard library only, line based, so the output keeps the source's
+layout and comments.
 
 usage: envoy_k8s.py <source envoy.yaml> <output envoy.yaml>
 """
@@ -21,6 +25,9 @@ HEADER = (
 )
 
 
+ORIGINS = ("${PUBLIC_WEB_URL}", "https://www.${PUBLIC_WEB_HOST}")
+
+
 def transform(lines):
     out = []
     skip_indent = None
@@ -28,10 +35,16 @@ def transform(lines):
         stripped = line.lstrip(" ")
         indent = len(line) - len(stripped)
         if skip_indent is not None:
-            # still inside the dropped block while lines are indented deeper
-            if stripped.strip() == "" or indent > skip_indent:
+            # still inside the dropped block while lines are indented deeper, or
+            # are items of its list
+            if stripped.strip() == "" or indent > skip_indent or (indent == skip_indent and stripped.startswith("- ")):
                 continue
             skip_indent = None
+        if stripped.startswith("allow_origin_string_match:"):
+            skip_indent = indent
+            out.append(line)
+            out.extend(f"{' ' * indent}- exact: {origin}\n" for origin in ORIGINS)
+            continue
         if stripped.startswith("typed_dns_resolver_config:"):
             skip_indent = indent
             continue
@@ -53,6 +66,8 @@ def main():
         sys.exit(f"envoy_k8s.py: compose-only addresses left in output: {leftovers}")
     if re.search(r"typed_dns_resolver_config", text):
         sys.exit("envoy_k8s.py: a resolver block was not removed")
+    if text.count(ORIGINS[0]) != 1 or "localhost" in text:
+        sys.exit("envoy_k8s.py: the list of allowed sites was not replaced")
 
     with open(dst, "w") as f:
         f.write(HEADER + text)

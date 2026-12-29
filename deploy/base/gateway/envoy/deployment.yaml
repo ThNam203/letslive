@@ -17,6 +17,19 @@ spec:
         app.kubernetes.io/name: envoy
         app.kubernetes.io/component: gateway
     spec:
+      initContainers:
+        - name: render-config
+          image: envoyproxy/envoy:v1.36.13
+          command: ["sh", "/template/render.sh", "/template/envoy.yaml", "/etc/envoy/envoy.yaml"]
+          envFrom:
+            - configMapRef:
+                name: public-urls
+          volumeMounts:
+            - name: template
+              mountPath: /template
+              readOnly: true
+            - name: config
+              mountPath: /etc/envoy
       containers:
         - name: envoy
           image: envoyproxy/envoy:v1.36.13
@@ -44,6 +57,8 @@ spec:
               mountPath: /etc/envoy
               readOnly: true
       volumes:
-        - name: config
+        - name: template
           configMap:
             name: envoy-config
+        - name: config
+          emptyDir: {}

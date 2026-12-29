@@ -25,10 +25,6 @@ File: [backend/auth/services/jwt.go:51-85](backend/auth/services/jwt.go#L51-L85)
 `POST /v1/upload-file` has no auth middleware, no MIME/extension validation, and the MinIO bucket is public-read. Enables malware hosting and possible RCE.
 File: [user/api/http.go:55](user/api/http.go#L55)
 
-**S5. CORS wildcard with credentials**
-The gateway's CORS policy allows any origin (`.*`) with `allow_credentials: true`, so any website can issue authenticated requests and read responses.
-File: [configs/envoy/envoy.yaml](configs/envoy/envoy.yaml) (`envoy.filters.http.cors` policy on the virtual host)
-
 **S6. No TLS on backend services**
 The `useTLS` path hard-errors. JWT cookies and payloads travel in plaintext between the gateway and all services (and to clients if the gateway is not fronted by TLS).
 File: [auth/api/http.go:58](auth/api/http.go#L58)
@@ -68,9 +64,6 @@ File: [backend/chat/src/services/conversationService.ts:258-298](backend/chat/sr
 **S15. Swagger UI publicly exposed**
 The Swagger UI is exposed on port 11111 with no authentication, leaking the full API surface area.
 File: [docker-compose.yaml:191-203](docker-compose.yaml#L191-L203)
-
-**S16. CSRF — cookie-based JWT with no CSRF token**
-Combined with the CORS wildcard (S5), cookie-based auth with no CSRF token allows cross-site request forgery. Fix: add `SameSite=Strict` or per-request CSRF tokens. Fixing CORS alone (S5) mitigates most of this.
 
 **S20. DM `imageUrls` are not validated server-side**
 _Added 2026-11-05 from the Flutter mobile app final review._ Any string is stored as a picture URL and shown as a link and an image by web (`message-bubble.tsx`) and mobile. Mobile opens only `http`/`https` links, but the server should not store the rest.
@@ -520,10 +513,9 @@ File: [web/mocks/db.ts](web/mocks/db.ts)
 1. **S8** — Rotate all leaked secrets immediately; remove `.env` from git history
 2. **S2 + S3** — Enforce token revocation on logout and in the refresh flow
 3. **S4** — Add auth middleware and MIME validation to the upload endpoint
-4. **S5 + S16** — Fix CORS; add `SameSite=Strict` to cookies
-5. **S7** — Set OTP rate limit to 1/min
-6. **S6** — Enable TLS between the gateway and services
-7. **F1 + F2** — Compensation on `context.WithoutCancel`; HTTP client timeout in finance→user gateway (before merging `feat/finance-service`)
-8. **F3 + F4** — Check Stripe `payment_status` before crediting; guarded payment status transitions
-9. **L1** — Send error events to WebSocket clients on validation failure
-10. **L2 + L3** — Align backend type definitions with actual runtime payloads
+4. **S7** — Set OTP rate limit to 1/min
+5. **S6** — Enable TLS between the gateway and services
+6. **F1 + F2** — Compensation on `context.WithoutCancel`; HTTP client timeout in finance→user gateway (before merging `feat/finance-service`)
+7. **F3 + F4** — Check Stripe `payment_status` before crediting; guarded payment status transitions
+8. **L1** — Send error events to WebSocket clients on validation failure
+9. **L2 + L3** — Align backend type definitions with actual runtime payloads

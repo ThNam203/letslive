@@ -143,9 +143,11 @@ static_resources:
               typed_per_filter_config:
                 envoy.filters.http.cors:
                   '@type': type.googleapis.com/envoy.extensions.filters.http.cors.v3.CorsPolicy
+                  # The sites that may call the API with the visitor's cookies.
+                  # In Kubernetes, envoy_k8s.py lists the deployment's own site instead.
                   allow_origin_string_match:
                   - safe_regex:
-                      regex: .*
+                      regex: http://(localhost|127\.0\.0\.1|192\.168\.[0-9]+\.[0-9]+)(:[0-9]+)?
                   allow_methods: GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS
                   allow_headers: Content-Type,Authorization,Cache,Accept,Cache-Control,X-Requested-With,Set-Cookie
                   expose_headers: Sec-WebSocket-Accept,Upgrade,Connection

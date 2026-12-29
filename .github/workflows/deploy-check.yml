@@ -2,7 +2,8 @@ name: deploy-check
 
 # The Kubernetes manifests must render, and the files generated from their
 # sources (Envoy routes, init SQL, observability configs, API specs) must be
-# current. Argo CD deploys main as-is, so this is the gate.
+# current, and the gateway must refuse other websites. Argo CD deploys main
+# as-is, so this is the gate.
 on:
   pull_request:
   push:
@@ -24,3 +25,6 @@ jobs:
             kubectl kustomize "$dir" > /dev/null
             echo "ok $dir"
           done
+
+      - name: Only our own sites may call the API
+        run: deploy/scripts/check-cors.sh
