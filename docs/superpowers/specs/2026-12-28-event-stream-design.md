@@ -160,8 +160,10 @@ skipped when none is running.
 
 ## Going live with it
 
-1. Add `nats.url` to `livestream_service-dev.yml` and `-prod.yml` in the
-   `letslive-configs` repository. Without it the service runs but sends nothing.
+1. Add `nats.url` to `deploy/base/apps/livestream/config.yaml` for production
+   and staging, and to `livestream_service-dev.yml` in the `letslive-configs`
+   repository for local development. Without it the service runs but sends
+   nothing.
 2. Deploy the user service first, so its reader exists before the first event.
 3. `docker-compose.yaml` stays as it is: livestream must not wait for NATS.
 
